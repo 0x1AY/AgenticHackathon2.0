@@ -3,6 +3,7 @@
 ## ✅ Completed
 
 1. **Code Organization**
+
    - Moved old workflow versions to `archived-workflows/`
    - Moved documentation to `docs/`
    - Moved test data to `test-data/`
@@ -18,6 +19,7 @@
 ## 📋 Next Steps to Push to GitHub
 
 ### 1. Create GitHub Repository
+
 ```bash
 # Go to https://github.com/new
 # - Repository name: kahoot-autonomous-bot (or your choice)
@@ -27,6 +29,7 @@
 ```
 
 ### 2. Link Local Repository to GitHub
+
 ```bash
 # Replace YOUR_USERNAME and YOUR_REPO with actual values
 git remote add origin https://github.com/YOUR_USERNAME/YOUR_REPO.git
@@ -35,7 +38,9 @@ git push -u origin main
 ```
 
 ### 3. Verify Environment Variables
+
 Before sharing, ensure your `.env` files contain:
+
 - ✅ Example values only (check `.env.example` files)
 - ✅ No actual API keys or sensitive data
 - ✅ No actual webhook URLs
