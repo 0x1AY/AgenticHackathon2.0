@@ -1,0 +1,230 @@
+{
+  "name": "Kahoot Smart Search V3",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "kahoot-puppeteer",
+        "httpMethod": "POST",
+        "responseMode": "lastNode",
+        "options": { "responseCode": 200 }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [200, 300],
+      "id": "webhook",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "question",
+              "name": "question",
+              "value": "={{ $json.body.question }}",
+              "type": "string"
+            },
+            {
+              "id": "options",
+              "name": "options",
+              "value": "={{ $json.body.options }}",
+              "type": "array"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [400, 300],
+      "id": "extract",
+      "name": "Extract"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Extract the MOST SPECIFIC search query from this question. Focus on:\n- Company names, people names, specific products\n- Exact dates (\"Nov 14\", \"2025\")\n- Document types (\"8-K\", \"CVE\", \"clinical trial\")\n- Technical terms, IDs, numbers\n\nQuestion: {{ $json.question }}\n\nReturn ONLY the optimized search query, nothing else. Examples:\n- \"Benitec Biopharma Q3 2025 restructuring\" \n- \"CVE-2025-11235 PostgreSQL vulnerability\"\n- \"Spirit Aviation bankruptcy advisor November 2024\"",
+        "options": {
+          "temperature": 0.3,
+          "systemMessage": "You are a search query optimizer. Extract key entities and terms for precise web search."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [600, 300],
+      "id": "query-optimizer",
+      "name": "Optimize Query"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-4o",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [600, 120],
+      "id": "gpt4o-optimizer",
+      "name": "GPT-4o Optimizer",
+      "credentials": {
+        "openRouterApi": {
+          "id": "BX3tpNhD4kjRMXrF",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "searchQuery",
+              "name": "searchQuery",
+              "value": "={{ $json.output || $json.text || $json.result || $('Extract').item.json.question }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [750, 300],
+      "id": "extract-query",
+      "name": "Extract Query"
+    },
+    {
+      "parameters": {
+        "query": "={{ $json.searchQuery }}",
+        "options": {
+          "maxResults": 5,
+          "searchDepth": "advanced"
+        }
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavily",
+      "typeVersion": 1,
+      "position": [900, 300],
+      "id": "tavily-deep",
+      "name": "Deep Search",
+      "credentials": {
+        "tavilyApi": {
+          "id": "BrrYfRPaTP3FddSF",
+          "name": "Tavily account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "question",
+              "name": "question",
+              "value": "={{ $('Extract').item.json.question }}",
+              "type": "string"
+            },
+            {
+              "id": "options",
+              "name": "options",
+              "value": "={{ $('Extract').item.json.options }}",
+              "type": "array"
+            },
+            {
+              "id": "searchResults",
+              "name": "searchResults",
+              "value": "={{ $json.results ? $json.results.map(r => `Source: ${r.url}\\nContent: ${r.content}`).join('\\n\\n---\\n\\n') : 'No results' }}",
+              "type": "string"
+            },
+            {
+              "id": "prompt",
+              "name": "prompt",
+              "value": "=You are answering a quiz question with search results.\n\n**SEARCH RESULTS:**\n{{ $json.searchResults ? $json.searchResults.substring(0, 3000) : 'No results - use your knowledge' }}\n\n**QUESTION:** {{ $('Extract').item.json.question }}\n\n**OPTIONS:**\n{{ $('Extract').item.json.options.map((opt, i) => `${i + 1}. ${opt.text}`).join('\\n') }}\n\n**INSTRUCTIONS:**\n1. Carefully read the search results above\n2. Find information that directly answers the question\n3. Match the answer to ONE of the options\n4. Return ONLY the exact option text\n5. If search results are unclear, use reasoning to pick the most likely answer\n\n**YOUR ANSWER (exact text only):**",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [1000, 300],
+      "id": "prepare",
+      "name": "Prepare"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "options": {
+          "temperature": 0.1,
+          "systemMessage": "You are a highly accurate quiz assistant. Return only exact answer text from options."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [1200, 300],
+      "id": "answer",
+      "name": "Answer"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-4o",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [1200, 120],
+      "id": "gpt4o",
+      "name": "GPT-4o",
+      "credentials": {
+        "openRouterApi": {
+          "id": "BX3tpNhD4kjRMXrF",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "language": "javaScript",
+        "jsCode": "const options = $('Extract').first().json.options || [];\nconst candidateFields = ['output', 'answer', 'text', 'result'];\nconst rawAnswer = candidateFields\n  .map(field => $input.item.json[field])\n  .find(value => typeof value === 'string' && value.trim().length) || '';\n\nconst normalize = (value = '') =>\n  value.replace(/[^\\w\\s]/g, '').toLowerCase().trim();\n\nconst normalizedAnswer = normalize(rawAnswer);\nlet answerIndex = -1;\nlet resolvedText = rawAnswer.trim();\n\nif (normalizedAnswer) {\n  for (const [idx, option] of options.entries()) {\n    const normalizedChoice = normalize(option.text);\n    if (normalizedChoice && normalizedChoice === normalizedAnswer) {\n      answerIndex = idx;\n      resolvedText = option.text;\n      break;\n    }\n  }\n  if (answerIndex === -1) {\n    for (const [idx, option] of options.entries()) {\n      const normalizedChoice = normalize(option.text);\n      if (normalizedChoice && (normalizedChoice.includes(normalizedAnswer) || normalizedAnswer.includes(normalizedChoice))) {\n        answerIndex = idx;\n        resolvedText = option.text;\n        break;\n      }\n    }\n  }\n}\n\nreturn { answerText: resolvedText, answerIndex };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1400, 300],
+      "id": "match",
+      "name": "Match"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [[{ "node": "Extract", "type": "main", "index": 0 }]]
+    },
+    "Extract": {
+      "main": [[{ "node": "Optimize Query", "type": "main", "index": 0 }]]
+    },
+    "Optimize Query": {
+      "main": [[{ "node": "Extract Query", "type": "main", "index": 0 }]]
+    },
+    "Extract Query": {
+      "main": [[{ "node": "Deep Search", "type": "main", "index": 0 }]]
+    },
+    "Deep Search": {
+      "main": [[{ "node": "Prepare", "type": "main", "index": 0 }]]
+    },
+    "Prepare": {
+      "main": [[{ "node": "Answer", "type": "main", "index": 0 }]]
+    },
+    "Answer": {
+      "main": [[{ "node": "Match", "type": "main", "index": 0 }]]
+    },
+    "GPT-4o": {
+      "ai_languageModel": [
+        [{ "node": "Answer", "type": "ai_languageModel", "index": 0 }]
+      ]
+    },
+    "GPT-4o Optimizer": {
+      "ai_languageModel": [
+        [{ "node": "Optimize Query", "type": "ai_languageModel", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "id": "kahoot-smart-v3"
+}

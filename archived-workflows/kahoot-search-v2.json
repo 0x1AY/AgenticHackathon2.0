@@ -1,0 +1,176 @@
+{
+  "name": "Kahoot Puppeteer Search V2",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "kahoot-puppeteer",
+        "httpMethod": "POST",
+        "responseMode": "lastNode",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [200, 300],
+      "id": "webhook",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "question",
+              "name": "question",
+              "value": "={{ $json.body.question }}",
+              "type": "string"
+            },
+            {
+              "id": "options",
+              "name": "options",
+              "value": "={{ $json.body.options }}",
+              "type": "array"
+            },
+            {
+              "id": "searchQuery",
+              "name": "searchQuery",
+              "value": "={{ $json.body.question }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [400, 300],
+      "id": "extract-data",
+      "name": "Extract Data"
+    },
+    {
+      "parameters": {
+        "query": "={{ $json.searchQuery }}",
+        "options": {
+          "maxResults": 3
+        }
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavily",
+      "typeVersion": 1,
+      "position": [600, 300],
+      "id": "tavily",
+      "name": "Tavily",
+      "credentials": {
+        "tavilyApi": {
+          "id": "BrrYfRPaTP3FddSF",
+          "name": "Tavily account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "question",
+              "name": "question",
+              "value": "={{ $('Extract Data').item.json.question }}",
+              "type": "string"
+            },
+            {
+              "id": "options",
+              "name": "options",
+              "value": "={{ $('Extract Data').item.json.options }}",
+              "type": "array"
+            },
+            {
+              "id": "searchResults",
+              "name": "searchResults",
+              "value": "={{ $json.results ? $json.results.map(r => r.content).join('\\n\\n') : 'No results' }}",
+              "type": "string"
+            },
+            {
+              "id": "prompt",
+              "name": "prompt",
+              "value": "=Based on the following search results, answer this question correctly.\n\n**Search Results:**\n{{ $json.searchResults ? $json.searchResults.substring(0, 2000) : 'No search results available. Use your knowledge.' }}\n\n**Question:** {{ $('Extract Data').item.json.question }}\n\n**Options:**\n{{ $('Extract Data').item.json.options.map((opt, i) => `${i + 1}. ${opt.text}`).join('\\n') }}\n\n**Instructions:** Return ONLY the exact answer text from one of the options above. No explanation.",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [800, 300],
+      "id": "prepare-prompt",
+      "name": "Prepare Prompt"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "options": {
+          "systemMessage": "You are a quiz assistant. Return only the exact answer text from the provided options."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [1000, 300],
+      "id": "llm",
+      "name": "Answer with AI"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-4o",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [1000, 120],
+      "id": "gpt4o",
+      "name": "GPT-4o",
+      "credentials": {
+        "openRouterApi": {
+          "id": "BX3tpNhD4kjRMXrF",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "language": "javaScript",
+        "jsCode": "const options = $('Extract Data').first().json.options || [];\nconst candidateFields = ['output', 'answer', 'text', 'result'];\nconst rawAnswer = candidateFields\n  .map(field => $input.item.json[field])\n  .find(value => typeof value === 'string' && value.trim().length) || '';\n\nconst normalize = (value = '') =>\n  value.replace(/[^\\w\\s]/g, '').toLowerCase().trim();\n\nconst normalizedAnswer = normalize(rawAnswer);\nlet answerIndex = -1;\nlet resolvedText = rawAnswer.trim();\n\nif (normalizedAnswer) {\n  for (const [idx, option] of options.entries()) {\n    const normalizedChoice = normalize(option.text);\n    if (normalizedChoice && normalizedChoice === normalizedAnswer) {\n      answerIndex = idx;\n      resolvedText = option.text;\n      break;\n    }\n  }\n  if (answerIndex === -1) {\n    for (const [idx, option] of options.entries()) {\n      const normalizedChoice = normalize(option.text);\n      if (normalizedChoice && (normalizedChoice.includes(normalizedAnswer) || normalizedAnswer.includes(normalizedChoice))) {\n        answerIndex = idx;\n        resolvedText = option.text;\n        break;\n      }\n    }\n  }\n}\n\nreturn { answerText: resolvedText, answerIndex };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1200, 300],
+      "id": "match",
+      "name": "Match Answer"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [[{ "node": "Extract Data", "type": "main", "index": 0 }]]
+    },
+    "Extract Data": {
+      "main": [[{ "node": "Tavily", "type": "main", "index": 0 }]]
+    },
+    "Tavily": {
+      "main": [[{ "node": "Prepare Prompt", "type": "main", "index": 0 }]]
+    },
+    "Prepare Prompt": {
+      "main": [[{ "node": "Answer with AI", "type": "main", "index": 0 }]]
+    },
+    "Answer with AI": {
+      "main": [[{ "node": "Match Answer", "type": "main", "index": 0 }]]
+    },
+    "GPT-4o": {
+      "ai_languageModel": [
+        [{ "node": "Answer with AI", "type": "ai_languageModel", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "versionId": "v2",
+  "id": "kahoot-search-v2",
+  "tags": []
+}

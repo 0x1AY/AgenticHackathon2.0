@@ -1,0 +1,165 @@
+{
+  "name": "Kahoot Puppeteer Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "kahoot-puppeteer",
+        "httpMethod": "POST",
+        "responseMode": "lastNode",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [200, 300],
+      "id": "6b9ea9a9-1f97-4287-831e-2b21c45764fd",
+      "name": "Kahoot Webhook"
+    },
+    {
+      "parameters": {
+        "requestMethod": "GET",
+        "url": "http://host.docker.internal:4173/capture",
+        "responseFormat": "json",
+        "jsonParameters": false,
+        "options": {
+          "timeout": 8000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 3,
+      "position": [380, 300],
+      "id": "15f8b83d-1d2f-43a0-8a4f-8b55bf89d131",
+      "name": "Puppeteer Capture"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert Answer Search Agent specialized in Kahoot quizzes. Use *both* the websocket payload and the Puppeteer capture results.\n\n### Inputs\n- Question (Puppeteer): {{ $('Puppeteer Capture').item.json.data?.question || 'Unknown question' }}\n- Question (websocket fallback): {{ $('Kahoot Webhook').item.json.body?.question || 'Unknown question' }}\n- Options (Puppeteer): {{ $('Puppeteer Capture').item.json.data?.options?.map(o => o.text) || [] }}\n- Options (websocket): {{ $('Kahoot Webhook').item.json.body?.choices?.map(c => c.text) || [] }}\n\n### Task\nAnswer the Kahoot question decisively. Cross-check both option lists. If Puppeteer options exist, they have priority.\n\n### Output\nReturn ONLY the exact answer text (verbatim). No JSON, no punctuation.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [580, 300],
+      "id": "e71d0a45-f8c9-4271-8b91-2ddc1eaaef55",
+      "name": "Answer Search Agent"
+    },
+    {
+      "parameters": {
+        "language": "Javascript",
+        "functionCode": "const body = $item(0).$node[\"Kahoot Webhook\"].json.body || {};\nconst puppeteerData = $item(0).$node[\"Puppeteer Capture\"].json.data || {};\nconst puppeteerOptions = Array.isArray(puppeteerData.options)\n  ? puppeteerData.options\n  : [];\nconst websocketChoices = Array.isArray(body.choices) ? body.choices : [];\nconst candidateFields = [\"output\", \"answer\", \"text\", \"result\"];\nconst rawAnswer =\n  candidateFields\n    .map((field) => $json[field])\n    .find((value) => typeof value === \"string\" && value.trim().length) || \"\";\n\nconst decodeHtml = (value = \"\") =>\n  value.replace(/&amp;/gi, \"&\").replace(/&lt;/gi, \"<\").replace(/&gt;/gi, \">\");\n\nconst normalize = (value = \"\") =>\n  decodeHtml(value)\n    .replace(/[^\\w\\s$%.-]/g, \"\")\n    .toLowerCase()\n    .trim();\n\nconst normalizedAnswer = normalize(rawAnswer);\nlet answerIndex = -1;\nlet resolvedText = decodeHtml(rawAnswer).trim();\n\nconst combinedOptions = [\n  ...puppeteerOptions.map((option, idx) => ({\n    index: idx,\n    text: option?.text || \"\",\n  })),\n  ...websocketChoices.map((choice, idx) => ({\n    index: idx,\n    text: choice?.text || \"\",\n  })),\n];\n\nif (normalizedAnswer) {\n  for (const [idx, option] of combinedOptions.entries()) {\n    const normalizedChoice = normalize(option.text);\n    if (normalizedChoice && normalizedChoice === normalizedAnswer) {\n      answerIndex = typeof option.index === \"number\" ? option.index : idx;\n      resolvedText = option.text;\n      break;\n    }\n  }\n\n  if (answerIndex === -1) {\n    for (const [idx, option] of combinedOptions.entries()) {\n      const normalizedChoice = normalize(option.text);\n      if (\n        normalizedChoice &&\n        (normalizedChoice.includes(normalizedAnswer) ||\n          normalizedAnswer.includes(normalizedChoice))\n      ) {\n        answerIndex = typeof option.index === \"number\" ? option.index : idx;\n        resolvedText = option.text;\n        break;\n      }\n    }\n  }\n}\n\nreturn [{ json: { answerText: resolvedText, answerIndex } }];"
+      },
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [840, 300],
+      "id": "6413a613-76b6-4f69-9123-7508bb3ec8b6",
+      "name": "Build Response"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-4.1",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [580, 120],
+      "id": "bcdeb3b5-447b-47ce-8df3-675721e55e72",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "BX3tpNhD4kjRMXrF",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Query', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavilyTool",
+      "typeVersion": 1,
+      "position": [720, 120],
+      "id": "6cf4deff-6c3a-4fcc-b3a2-497f1d650fb3",
+      "name": "Tavily Tool",
+      "credentials": {
+        "tavilyApi": {
+          "id": "BrrYfRPaTP3FddSF",
+          "name": "Tavily account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Kahoot Webhook": {
+      "main": [
+        [
+          {
+            "node": "Puppeteer Capture",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Answer Search Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Puppeteer Capture": {
+      "main": [
+        [
+          {
+            "node": "Answer Search Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer Search Agent": {
+      "main": [
+        [
+          {
+            "node": "Build Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Answer Search Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tavily Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Answer Search Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1f7bbcdc-6acb-4889-b6cd-5b3a3e6540ad",
+  "id": "kahoot-puppeteer-workflow",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

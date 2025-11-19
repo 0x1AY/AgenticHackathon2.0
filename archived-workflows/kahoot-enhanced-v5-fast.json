@@ -1,0 +1,262 @@
+{
+  "name": "Kahoot Enhanced V5 Fast",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "kahoot-puppeteer",
+        "httpMethod": "POST",
+        "responseMode": "lastNode",
+        "options": { "responseCode": 200 }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [200, 300],
+      "id": "webhook",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "question",
+              "name": "question",
+              "value": "={{ $json.body.question }}",
+              "type": "string"
+            },
+            {
+              "id": "options",
+              "name": "options",
+              "value": "={{ $json.body.options }}",
+              "type": "array"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [400, 300],
+      "id": "extract",
+      "name": "Extract"
+    },
+    {
+      "parameters": {
+        "query": "={{ $json.question }}",
+        "options": {
+          "maxResults": 3,
+          "searchDepth": "basic",
+          "includeAnswer": true
+        }
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavily",
+      "typeVersion": 1,
+      "position": [600, 300],
+      "id": "tavily",
+      "name": "Tavily Search",
+      "credentials": {
+        "tavilyApi": {
+          "id": "BrrYfRPaTP3FddSF",
+          "name": "Tavily account"
+        }
+      },
+      "continueOnFail": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "question",
+              "name": "question",
+              "value": "={{ $('Extract').item.json.question }}",
+              "type": "string"
+            },
+            {
+              "id": "options",
+              "name": "options",
+              "value": "={{ $('Extract').item.json.options }}",
+              "type": "array"
+            },
+            {
+              "id": "searchContext",
+              "name": "searchContext",
+              "value": "={{ $json.results ? $json.results.slice(0, 2).map(r => r.content).join('\\n\\n').substring(0, 1500) : 'No search results' }}",
+              "type": "string"
+            },
+            {
+              "id": "tavilyAnswer",
+              "name": "tavilyAnswer",
+              "value": "={{ $json.answer || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "prompt",
+              "name": "prompt",
+              "value": "=**QUESTION:** {{ $('Extract').item.json.question }}\n\n**OPTIONS:**\n{{ $('Extract').item.json.options.map((opt, i) => `${i + 1}. ${opt.text}`).join('\\n') }}\n\n{{ $json.answer ? '**QUICK ANSWER:** ' + $json.answer + '\\n\\n' : '' }}{{ $json.results ? '**CONTEXT:**\\n' + $json.results.slice(0, 2).map(r => r.content).join('\\n\\n').substring(0, 1500) + '\\n\\n' : '' }}**RULES:**\n- You MUST select one of the 4 options above\n- Return ONLY the exact option text (no numbers, no explanation)\n- Be decisive and fast\n\n**YOUR ANSWER:**",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [800, 300],
+      "id": "prepare",
+      "name": "Prepare"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "options": {
+          "temperature": 0.2,
+          "maxTokens": 50,
+          "systemMessage": "You are a fast quiz assistant. Return only the exact answer text from the options.",
+          "timeout": 4000
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [1000, 200],
+      "id": "try_grok",
+      "name": "Try Grok",
+      "continueOnFail": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "model": "x-ai/grok-beta",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [1000, 20],
+      "id": "grok",
+      "name": "Grok Beta",
+      "credentials": {
+        "openRouterApi": {
+          "id": "BX3tpNhD4kjRMXrF",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "grok_success",
+              "leftValue": "={{ $('Try Grok').item.json.output }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1200, 300],
+      "id": "check_grok",
+      "name": "Check Grok Success"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Prepare').item.json.prompt }}",
+        "options": {
+          "temperature": 0.3,
+          "maxTokens": 50,
+          "systemMessage": "You are a fast quiz assistant. Return only the exact answer text from the options.",
+          "timeout": 2000
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [1400, 400],
+      "id": "fallback_gpt4o",
+      "name": "Fallback GPT-4o"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-4o",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [1400, 220],
+      "id": "gpt4o",
+      "name": "GPT-4o",
+      "credentials": {
+        "openRouterApi": {
+          "id": "BX3tpNhD4kjRMXrF",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "language": "javaScript",
+        "jsCode": "const options = $('Extract').first().json.options || [];\nconst candidateFields = ['output', 'answer', 'text', 'result'];\nconst rawAnswer = candidateFields\n  .map(field => $input.item.json[field])\n  .find(value => typeof value === 'string' && value.trim().length) || '';\n\nconst normalize = (value = '') =>\n  value.replace(/[^\\w\\s]/g, '').toLowerCase().trim();\n\nconst normalizedAnswer = normalize(rawAnswer);\nlet answerIndex = -1;\nlet resolvedText = rawAnswer.trim();\n\nif (normalizedAnswer) {\n  // Stage 1: Exact match\n  for (const [idx, option] of options.entries()) {\n    const normalizedChoice = normalize(option.text);\n    if (normalizedChoice && normalizedChoice === normalizedAnswer) {\n      answerIndex = idx;\n      resolvedText = option.text;\n      break;\n    }\n  }\n  \n  // Stage 2: Partial match\n  if (answerIndex === -1) {\n    for (const [idx, option] of options.entries()) {\n      const normalizedChoice = normalize(option.text);\n      if (normalizedChoice && (normalizedChoice.includes(normalizedAnswer) || normalizedAnswer.includes(normalizedChoice))) {\n        answerIndex = idx;\n        resolvedText = option.text;\n        break;\n      }\n    }\n  }\n  \n  // Stage 3: Word-by-word match\n  if (answerIndex === -1) {\n    const answerWords = normalizedAnswer.split(/\\s+/).filter(w => w.length > 2);\n    let bestMatch = -1;\n    let bestScore = 0;\n    \n    for (const [idx, option] of options.entries()) {\n      const normalizedChoice = normalize(option.text);\n      const choiceWords = normalizedChoice.split(/\\s+/);\n      const matchCount = answerWords.filter(word => choiceWords.includes(word)).length;\n      \n      if (matchCount > bestScore) {\n        bestScore = matchCount;\n        bestMatch = idx;\n      }\n    }\n    \n    if (bestMatch !== -1 && bestScore > 0) {\n      answerIndex = bestMatch;\n      resolvedText = options[bestMatch].text;\n    }\n  }\n}\n\n// Stage 4: Guaranteed fallback - always select option 0 if nothing matched\nif (answerIndex === -1 && options.length > 0) {\n  answerIndex = 0;\n  resolvedText = options[0].text;\n}\n\nreturn { answerText: resolvedText, answerIndex };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1600, 300],
+      "id": "match",
+      "name": "Match"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [[{ "node": "Extract", "type": "main", "index": 0 }]]
+    },
+    "Extract": {
+      "main": [[{ "node": "Tavily Search", "type": "main", "index": 0 }]]
+    },
+    "Tavily Search": {
+      "main": [[{ "node": "Prepare", "type": "main", "index": 0 }]]
+    },
+    "Prepare": {
+      "main": [[{ "node": "Try Grok", "type": "main", "index": 0 }]]
+    },
+    "Try Grok": {
+      "main": [[{ "node": "Check Grok Success", "type": "main", "index": 0 }]]
+    },
+    "Check Grok Success": {
+      "main": [
+        [{ "node": "Match", "type": "main", "index": 0 }],
+        [{ "node": "Fallback GPT-4o", "type": "main", "index": 0 }]
+      ]
+    },
+    "Fallback GPT-4o": {
+      "main": [[{ "node": "Match", "type": "main", "index": 0 }]]
+    },
+    "Grok Beta": {
+      "ai_languageModel": [
+        [{ "node": "Try Grok", "type": "ai_languageModel", "index": 0 }]
+      ]
+    },
+    "GPT-4o": {
+      "ai_languageModel": [
+        [{ "node": "Fallback GPT-4o", "type": "ai_languageModel", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveExecutionProgress": true,
+    "saveManualExecutions": true
+  },
+  "id": "kahoot-enhanced-v5-fast"
+}

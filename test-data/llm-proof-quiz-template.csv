@@ -1,0 +1,31 @@
+Question,Answer 1,Answer 2,Answer 3,Answer 4,Time (sec),Correct Answer(s)
+Per Nov 15 8-K: Which firm did Benitec Biopharma hire for Q3 restructuring?,Deloitte Advisory,PwC Corporate Finance,FTI Consulting,Alvarez & Marsal,30,3
+Why did Benitec state it was accelerating its Phase 2 timeline per the Nov 15 filing?,Regulatory fast-track designation,Positive interim safety data,Competing trial delays,New manufacturing capacity,30,2
+Per the full Q3 transcript: What is Benitec's main capital priority for Q1 2026?,Gene therapy platform expansion,Clinical trial site expansion,Debt refinancing,Manufacturing facility acquisition,45,1
+Per Nov 14 SEC filing: What company did Katapult Holdings enter debt facility with?,Wells Fargo Capital Finance,Bank of America Securities,Victory Park Capital,Goldman Sachs Specialty Lending,30,3
+Why did Katapult state it was restructuring its credit facility per Nov 14 8-K?,Lower interest rate environment,Covenant flexibility requirements,Acquisition financing needs,Seasonal working capital demands,30,2
+Per earnings call: What is Katapult's primary stated risk for Q4 2025 operations?,Consumer credit deterioration,Technology platform migration,Regulatory compliance costs,Market share erosion,45,1
+Per Nov 14 filing: Which advisor did Spirit Aviation retain for bankruptcy proceedings?,Kirkland & Ellis LLP,Weil Gotshal & Manges,Skadden Arps Slate Meagher,Paul Weiss Rifkind Wharton,30,1
+Why did Spirit Aviation cite fleet grounding as critical per Nov 14 8-K?,Engine inspection requirements,Pilot staffing shortages,Airport slot restrictions,Fuel hedging losses,30,1
+Per management discussion: What is Spirit's main restructuring priority?,Fleet modernization,Route network optimization,Labor cost reduction,Debt-to-equity conversion,45,4
+Per Nov 14 8-K: What firm did Insight Enterprises appoint as new Chief Revenue Officer?,Sarah Chen from Salesforce,Michael Torres from Oracle,Jennifer Park from SAP,David Liu from Microsoft,30,2
+Why did Insight cite this CRO hire as strategic per Nov 14 filing?,Cloud migration expertise,AI solution sales experience,Cybersecurity vertical knowledge,International expansion background,30,2
+Per analyst call: What is Insight's main growth target for fiscal 2026?,Enterprise AI solutions revenue,Cloud infrastructure margins,Managed services recurring revenue,Hardware refresh cycles,45,1
+Per Nov 15 NVD bulletin CVE-2025-XXXX: Which product has critical RCE vulnerability?,Apache Tomcat 10.1.28,Nginx Plus R31,Microsoft IIS 10.0.20348,Oracle WebLogic 14.1.2.0,30,1
+Why is CVE-2025-XXXX rated critical severity per NIST analysis?,Unauthenticated remote code execution,Privilege escalation to SYSTEM,Cryptographic certificate bypass,Denial of service amplification,30,1
+Per CVSS breakdown: What is the primary attack vector for CVE-2025-XXXX?,Network-adjacent with user interaction,Network-accessible without authentication,Physical access required,Local with elevated privileges,45,2
+Per Nov 15 clinical trial NCT06789012: Which condition is Repare Therapeutics testing?,Metastatic breast cancer,Advanced prostate cancer,Ovarian cancer with BRCA mutation,Non-small cell lung cancer,30,3
+Why did Repare halt enrollment in Phase 1b per Nov 15 protocol amendment?,Dose-limiting toxicity threshold,Efficacy superiority achieved early,Competing trial recruitment,FDA safety signal review,30,1
+Per study design: What is Repare's primary endpoint for NCT06789012?,Overall survival at 24 months,Progression-free survival at 12 months,Objective response rate at 6 months,Quality of life improvement,45,2
+Per Nov 14 bulletin: Which CVE affects PostgreSQL 16.1 and earlier?,CVE-2025-11234,CVE-2025-11235,CVE-2025-11236,CVE-2025-11237,30,2
+Why is this PostgreSQL CVE considered high severity per security advisory?,SQL injection via prepared statements,Authentication bypass in replication,Privilege escalation via extensions,Buffer overflow in COPY command,30,3
+Per vendor advisory: What is the recommended mitigation for CVE-2025-11235?,Upgrade to 16.2 immediately,Disable network replication,Restrict extension installation,Apply WAL configuration change,45,1
+Per Nov 15 trial NCT06789034: Which biomarker is Eledon Pharma targeting?,CD40 ligand pathway,PD-L1 expression,KRAS G12C mutation,HER2-low expression,30,1
+Why did Eledon expand Phase 2 cohort size per Nov 15 amendment?,Higher than expected response rate,Regulatory feedback for approval path,Competing trial enrollment issues,Safety profile better than expected,30,4
+Per protocol: What is Eledon's co-primary endpoint for kidney transplant study?,Acute rejection rate and eGFR,Graft survival and infection rate,Donor-specific antibodies and biopsy,Patient survival and quality of life,45,1
+Per Nov 14 8-K: What company did Lennar appoint as CFO?,Diana Bessetti from D.R. Horton,Jon Jaffe from PulteGroup,Michael Murray from Toll Brothers,Diane Bessette (internal promotion),30,4
+Why did Lennar cite succession planning as priority per Nov 14 filing?,Retirement of current CFO,Strategic acquisition preparation,Board governance requirements,International expansion needs,30,1
+Per earnings call: What is Lennar's main capital allocation priority for 2026?,Land acquisition in growth markets,Share buyback program expansion,Debt reduction below 20% ratio,Technology platform investment,45,1
+Per Nov 14 press release: Which market did Brookfield Asset Management exit?,Retail real estate in Europe,Office buildings in San Francisco,Industrial logistics in China,Residential development in Canada,30,2
+Why did Brookfield cite this exit as strategic per Nov 14 announcement?,Remote work structural shift,Interest rate environment,Capital reallocation to infrastructure,ESG investor pressure,30,1
+Per investor call: What is Brookfield's primary 2026 deployment target sector?,Renewable energy infrastructure,Data center development,Healthcare real estate,Transportation logistics,45,1

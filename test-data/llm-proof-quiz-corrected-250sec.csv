@@ -1,0 +1,31 @@
+Question,Answer 1,Answer 2,Answer 3,Answer 4,Time (sec),Correct Answer(s)
+Per Nov 14 Q1 2026 report: What FDA designation did Benitec receive for BB-301?,Breakthrough Therapy,Orphan Drug Status,Fast Track Designation,Priority Review,250,3
+Why did FDA grant BB-301 designation per Nov 14 Benitec announcement?,Cost-benefit analysis,Manufacturing capacity,100% responder rate Cohort 1,Competitor withdrawal,250,3
+Per Nov 14 filing: What is Benitec's main Q1 2026 capital achievement?,Debt restructuring completed,Partnership with Big Pharma,Manufacturing facility acquired,$100M equity financing closed,250,4
+Per Nov 3 8-K: What firm invested $65M in Katapult Holdings?,Wells Fargo Capital Finance,Bank of America Securities,Hawthorne Horizon Credit Fund,Goldman Sachs Specialty Lending,250,3
+Why did Katapult issue Series A/B preferred stock per Nov 3 filing?,Lower interest rate environment,IPO preparation funding,Acquisition financing needs,Covenant default resolution,250,4
+Per Nov Q3 call: What is Katapult's main Q3 2025 growth metric?,Consumer credit improvement,Technology platform upgrade,Market share in new states,76% application growth YTD,250,4
+Per Nov 7 8-K: What role will Insight Enterprises CEO Joyce Mullen take?,Advisor to the Board,Strategic Partnerships Officer,EVP Strategic Development,Chief Transformation Officer,250,3
+Why did Joyce Mullen transition from CEO per Nov 7 Insight filing?,Acquisition integration needed,Board governance changes,Health reasons cited,Succession planning process,250,4
+Per Oct 30 Q3 call: What is Insight's main fiscal 2026 strategic focus?,Hardware refresh cycles,Cloud infrastructure margins,Solutions Integrator growth,Managed services expansion,250,3
+Per Nov 15 NVD bulletin CVE-2025-54948: Which product has critical RCE?,Apache Tomcat 10.1.28,Nginx Plus R31,Microsoft IIS 10.0.20348,Trend Micro Apex One Console,250,4
+Why is CVE-2025-54948 rated critical severity per Trend Micro advisory?,Privilege escalation to SYSTEM,Cryptographic certificate bypass,Command injection RCE,Denial of service amplification,250,3
+Per CVSS breakdown: What access is needed for CVE-2025-54948 exploitation?,Network-adjacent with user interaction,Physical access required,Management Console access,Local with elevated privileges,250,3
+Per Nov 15 trial NCT06185673: What Phase is Benitec's BB-301 in?,Phase 3 registrational,Phase 2 efficacy,Phase 1b/2a treatment,Phase 1a safety,250,3
+Why did Benitec expand BB-301 Cohort 2 per Nov 15 protocol?,Higher than expected response rate,Regulatory feedback for approval,Competing trial enrollment issues,DSMB safety recommendation,250,4
+Per protocol: What condition does BB-301 target in clinical study?,Metastatic breast cancer,Advanced prostate cancer,Oculopharyngeal Muscular Dystrophy,Non-small cell lung cancer,250,3
+Per Nov 12 Patch Tuesday: Which Windows vulnerability is CVE-2025-62215?,Remote Code Execution,Information Disclosure,Denial of Service,Elevation of Privilege,250,4
+Why did Microsoft patch CVE-2025-62215 per Nov 12 bulletin?,Zero-day exploitation detected,Government mandate compliance,11th Windows Kernel EoP 2025,Critical infrastructure targeting,250,3
+Per advisory: What component does CVE-2025-62215 affect?,Windows Defender Service,Internet Explorer Engine,Windows Kernel,Active Directory Domain,250,3
+Per Nov 14 8-K: What executive change did Lennar announce?,CFO Diane Bessette appointed,CTO technology hire,Co-CEO Jon Jaffe retiring,COO operations promoted,250,3
+Why did Jon Jaffe retire from Lennar per Nov 14 filing?,Acquisition integration focus,Regulatory compliance issues,Board governance mandate,42-year career conclusion,250,4
+Per investor materials: What is Lennar's main 2026 capital priority?,Share buyback program expansion,Debt reduction below 20%,Technology platform investment,Land acquisition growth markets,250,4
+Per Nov 3 8-K: What Katapult board change occurred with Hawthorne investment?,Two independent directors added,Audit committee restructured,Derek Medlin joined Board,Compensation committee expanded,250,3
+Why did Katapult add new directors per Nov 3 announcement?,SEC compliance requirement,Shareholder activist pressure,Merger preparation needs,$65M investment alignment,250,4
+Per Q3 2025 earnings: What is Katapult's adjusted EBITDA achievement?,Negative $2.1M loss,Break-even $0.0M,Positive $0.3M,Positive $1.5M,250,3
+Per Nov 14 Patch Tuesday: How many CVEs did Microsoft address?,48 vulnerabilities,55 vulnerabilities,63 vulnerabilities,71 vulnerabilities,250,3
+Why did Microsoft prioritize November 2025 patches per bulletin?,Holiday season preparation,Zero-day emergence spike,Government mandate deadline,Kernel EoP concentration,250,4
+Per security analysis: What Microsoft product had most CVEs in Nov?,Azure Cloud Services,SharePoint Server,Windows Operating System,SQL Server Database,250,3
+Per Q3 2025 results: What was Katapult's gross originations growth?,15% year-over-year,22% year-over-year,Over 30% year-over-year,48% year-over-year,250,3
+Why did Katapult achieve origination growth per Q3 call?,Lower interest rates,Competitor exits market,Geographic expansion,Top-of-funnel activity increase,250,4
+Per management: What is Katapult's main Q4 2025 operational priority?,Debt refinancing completion,Technology migration,Regulatory compliance,Holiday season execution,250,4

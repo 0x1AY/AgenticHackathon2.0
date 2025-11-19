@@ -1,0 +1,190 @@
+{
+  "name": "Kahoot Google Search V6",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "kahoot-puppeteer",
+        "httpMethod": "POST",
+        "responseMode": "lastNode",
+        "options": { "responseCode": 200 }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [200, 300],
+      "id": "webhook",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "question",
+              "name": "question",
+              "value": "={{ $json.body.question }}",
+              "type": "string"
+            },
+            {
+              "id": "options",
+              "name": "options",
+              "value": "={{ $json.body.options }}",
+              "type": "array"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [400, 300],
+      "id": "extract",
+      "name": "Extract"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://google.serper.dev/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-KEY",
+              "value": "YOUR_SERPER_API_KEY_HERE"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ { \"q\": $json.question, \"num\": 5 } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [600, 300],
+      "id": "serper",
+      "name": "Google Search (Serper)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "question",
+              "name": "question",
+              "value": "={{ $('Extract').item.json.question }}",
+              "type": "string"
+            },
+            {
+              "id": "options",
+              "name": "options",
+              "value": "={{ $('Extract').item.json.options }}",
+              "type": "array"
+            },
+            {
+              "id": "aiOverview",
+              "name": "aiOverview",
+              "value": "={{ $json.answerBox?.answer || $json.knowledgeGraph?.description || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "searchResults",
+              "name": "searchResults",
+              "value": "={{ $json.organic ? $json.organic.slice(0, 3).map(r => r.snippet).join('\\n\\n') : '' }}",
+              "type": "string"
+            },
+            {
+              "id": "prompt",
+              "name": "prompt",
+              "value": "=You are answering a quiz question. You MUST select one of the provided options.\n\n**QUESTION:** {{ $('Extract').item.json.question }}\n\n**OPTIONS:**\n{{ $('Extract').item.json.options.map((opt, i) => `${i + 1}. ${opt.text}`).join('\\n') }}\n\n{{ $json.aiOverview ? '**GOOGLE AI OVERVIEW:**\\n' + $json.aiOverview + '\\n\\n' : '' }}**GOOGLE SEARCH RESULTS:**\n{{ $json.searchResults || 'No search results' }}\n\n**INSTRUCTIONS:**\n1. If Google AI Overview or search results clearly indicate an answer, return that exact option text\n2. If unclear, use logical reasoning and world knowledge\n3. You MUST pick one of the options - never refuse to answer\n4. Return ONLY the exact text of your chosen option\n\n**YOUR ANSWER:**",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [800, 300],
+      "id": "prepare",
+      "name": "Prepare with Google Data"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "options": {
+          "temperature": 0.2,
+          "maxTokens": 50,
+          "systemMessage": "You are a decisive quiz assistant. Always pick the most likely answer from the given options. Never refuse to answer. Return ONLY the exact option text."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [1000, 300],
+      "id": "answer",
+      "name": "Answer"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-4o-mini",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [1000, 120],
+      "id": "gpt4omini",
+      "name": "GPT-4o-mini",
+      "credentials": {
+        "openRouterApi": {
+          "id": "BX3tpNhD4kjRMXrF",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "language": "javaScript",
+        "jsCode": "const options = $('Extract').first().json.options || [];\nconst candidateFields = ['output', 'answer', 'text', 'result'];\nconst rawAnswer = candidateFields\n  .map(field => $input.item.json[field])\n  .find(value => typeof value === 'string' && value.trim().length) || '';\n\nconst normalize = (value = '') =>\n  value.replace(/[^\\w\\s]/g, '').toLowerCase().trim();\n\nconst normalizedAnswer = normalize(rawAnswer);\nlet answerIndex = -1;\nlet resolvedText = rawAnswer.trim();\n\nif (normalizedAnswer) {\n  // Exact match\n  for (const [idx, option] of options.entries()) {\n    const normalizedChoice = normalize(option.text);\n    if (normalizedChoice && normalizedChoice === normalizedAnswer) {\n      answerIndex = idx;\n      resolvedText = option.text;\n      break;\n    }\n  }\n  \n  // Partial match\n  if (answerIndex === -1) {\n    for (const [idx, option] of options.entries()) {\n      const normalizedChoice = normalize(option.text);\n      if (normalizedChoice && (normalizedChoice.includes(normalizedAnswer) || normalizedAnswer.includes(normalizedChoice))) {\n        answerIndex = idx;\n        resolvedText = option.text;\n        break;\n      }\n    }\n  }\n  \n  // Word-by-word fuzzy match\n  if (answerIndex === -1) {\n    const answerWords = normalizedAnswer.split(/\\s+/).filter(w => w.length > 2);\n    let bestMatch = -1;\n    let bestScore = 0;\n    \n    for (const [idx, option] of options.entries()) {\n      const normalizedChoice = normalize(option.text);\n      const choiceWords = normalizedChoice.split(/\\s+/);\n      const matchCount = answerWords.filter(w => choiceWords.some(cw => cw.includes(w) || w.includes(cw))).length;\n      \n      if (matchCount > bestScore) {\n        bestScore = matchCount;\n        bestMatch = idx;\n      }\n    }\n    \n    if (bestMatch >= 0 && bestScore > 0) {\n      answerIndex = bestMatch;\n      resolvedText = options[bestMatch].text;\n    }\n  }\n}\n\n// Fallback to first option\nif (answerIndex === -1 && options.length > 0) {\n  answerIndex = 0;\n  resolvedText = options[0].text;\n}\n\nreturn { answerText: resolvedText, answerIndex };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1200, 300],
+      "id": "match",
+      "name": "Match"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [[{ "node": "Extract", "type": "main", "index": 0 }]]
+    },
+    "Extract": {
+      "main": [
+        [{ "node": "Google Search (Serper)", "type": "main", "index": 0 }]
+      ]
+    },
+    "Google Search (Serper)": {
+      "main": [
+        [{ "node": "Prepare with Google Data", "type": "main", "index": 0 }]
+      ]
+    },
+    "Prepare with Google Data": {
+      "main": [[{ "node": "Answer", "type": "main", "index": 0 }]]
+    },
+    "Answer": {
+      "main": [[{ "node": "Match", "type": "main", "index": 0 }]]
+    },
+    "GPT-4o-mini": {
+      "ai_languageModel": [
+        [{ "node": "Answer", "type": "ai_languageModel", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "id": "kahoot-google-v6"
+}

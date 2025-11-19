@@ -1,0 +1,191 @@
+{
+  "name": "Kahoot Decisive V5",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "kahoot-puppeteer",
+        "httpMethod": "POST",
+        "responseMode": "lastNode",
+        "options": { "responseCode": 200 }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [200, 300],
+      "id": "webhook",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "question",
+              "name": "question",
+              "value": "={{ $json.body.question }}",
+              "type": "string"
+            },
+            {
+              "id": "options",
+              "name": "options",
+              "value": "={{ $json.body.options }}",
+              "type": "array"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [400, 300],
+      "id": "extract",
+      "name": "Extract"
+    },
+    {
+      "parameters": {
+        "query": "={{ $json.question + ' ' + new Date().toISOString().split('T')[0] }}",
+        "options": {
+          "maxResults": 5,
+          "searchDepth": "advanced",
+          "includeAnswer": true,
+          "includeDomains": [
+            "reuters.com",
+            "apnews.com",
+            "bbc.com",
+            "cnn.com",
+            "aljazeera.com"
+          ]
+        }
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavily",
+      "typeVersion": 1,
+      "position": [600, 300],
+      "id": "tavily",
+      "name": "Tavily News Search",
+      "credentials": {
+        "tavilyApi": {
+          "id": "BrrYfRPaTP3FddSF",
+          "name": "Tavily account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "question",
+              "name": "question",
+              "value": "={{ $('Extract').item.json.question }}",
+              "type": "string"
+            },
+            {
+              "id": "options",
+              "name": "options",
+              "value": "={{ $('Extract').item.json.options }}",
+              "type": "array"
+            },
+            {
+              "id": "searchContext",
+              "name": "searchContext",
+              "value": "={{ $json.results ? $json.results.slice(0, 3).map(r => r.content).join('\\n\\n') : '' }}",
+              "type": "string"
+            },
+            {
+              "id": "tavilyAnswer",
+              "name": "tavilyAnswer",
+              "value": "={{ $json.answer || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "prompt",
+              "name": "prompt",
+              "value": "=You are answering a quiz question. You MUST select one of the provided options.\n\n**QUESTION:** {{ $('Extract').item.json.question }}\n\n**OPTIONS:**\n{{ $('Extract').item.json.options.map((opt, i) => `${i + 1}. ${opt.text}`).join('\\n') }}\n\n**SEARCH RESULTS:**\n{{ $json.searchContext ? $json.searchContext.substring(0, 2500) : 'No search results' }}\n\n{{ $json.tavilyAnswer ? '**TAVILY ANSWER:** ' + $json.tavilyAnswer + '\\n\\n' : '' }}**INSTRUCTIONS:**\n1. If search results clearly indicate an answer, return that exact option text\n2. If search results are unclear, use logical reasoning and world knowledge\n3. You MUST pick one of the 4 options - never say \"I don't know\" or refuse to answer\n4. Return ONLY the exact text of your chosen option, nothing else\n\n**YOUR ANSWER (pick one option):**",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [800, 300],
+      "id": "prepare",
+      "name": "Prepare Decisive Prompt"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "options": {
+          "temperature": 0.3,
+          "maxTokens": 50,
+          "systemMessage": "You are a decisive quiz assistant. Always pick the most likely answer from the given options. Never refuse to answer or say you don't know. Return ONLY the exact option text."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [1000, 300],
+      "id": "answer",
+      "name": "Answer Decisively"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-4o",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [1000, 120],
+      "id": "gpt4o",
+      "name": "GPT-4o",
+      "credentials": {
+        "openRouterApi": {
+          "id": "BX3tpNhD4kjRMXrF",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "language": "javaScript",
+        "jsCode": "const options = $('Extract').first().json.options || [];\nconst candidateFields = ['output', 'answer', 'text', 'result'];\nconst rawAnswer = candidateFields\n  .map(field => $input.item.json[field])\n  .find(value => typeof value === 'string' && value.trim().length) || '';\n\nconst normalize = (value = '') =>\n  value.replace(/[^\\w\\s]/g, '').toLowerCase().trim();\n\nconst normalizedAnswer = normalize(rawAnswer);\nlet answerIndex = -1;\nlet resolvedText = rawAnswer.trim();\n\nif (normalizedAnswer) {\n  // Try exact match first\n  for (const [idx, option] of options.entries()) {\n    const normalizedChoice = normalize(option.text);\n    if (normalizedChoice && normalizedChoice === normalizedAnswer) {\n      answerIndex = idx;\n      resolvedText = option.text;\n      break;\n    }\n  }\n  \n  // Try partial match\n  if (answerIndex === -1) {\n    for (const [idx, option] of options.entries()) {\n      const normalizedChoice = normalize(option.text);\n      if (normalizedChoice && (normalizedChoice.includes(normalizedAnswer) || normalizedAnswer.includes(normalizedChoice))) {\n        answerIndex = idx;\n        resolvedText = option.text;\n        break;\n      }\n    }\n  }\n  \n  // Try word-by-word match (for multi-word answers)\n  if (answerIndex === -1) {\n    const answerWords = normalizedAnswer.split(/\\s+/).filter(w => w.length > 2);\n    let bestMatch = -1;\n    let bestScore = 0;\n    \n    for (const [idx, option] of options.entries()) {\n      const normalizedChoice = normalize(option.text);\n      const choiceWords = normalizedChoice.split(/\\s+/);\n      const matchCount = answerWords.filter(w => choiceWords.some(cw => cw.includes(w) || w.includes(cw))).length;\n      \n      if (matchCount > bestScore) {\n        bestScore = matchCount;\n        bestMatch = idx;\n      }\n    }\n    \n    if (bestMatch >= 0 && bestScore > 0) {\n      answerIndex = bestMatch;\n      resolvedText = options[bestMatch].text;\n    }\n  }\n}\n\n// If still no match, pick first option as fallback\nif (answerIndex === -1 && options.length > 0) {\n  answerIndex = 0;\n  resolvedText = options[0].text;\n}\n\nreturn { answerText: resolvedText, answerIndex };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1200, 300],
+      "id": "match",
+      "name": "Match with Fallback"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [[{ "node": "Extract", "type": "main", "index": 0 }]]
+    },
+    "Extract": {
+      "main": [[{ "node": "Tavily News Search", "type": "main", "index": 0 }]]
+    },
+    "Tavily News Search": {
+      "main": [
+        [{ "node": "Prepare Decisive Prompt", "type": "main", "index": 0 }]
+      ]
+    },
+    "Prepare Decisive Prompt": {
+      "main": [[{ "node": "Answer Decisively", "type": "main", "index": 0 }]]
+    },
+    "Answer Decisively": {
+      "main": [[{ "node": "Match with Fallback", "type": "main", "index": 0 }]]
+    },
+    "GPT-4o": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Answer Decisively",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "id": "kahoot-decisive-v5"
+}

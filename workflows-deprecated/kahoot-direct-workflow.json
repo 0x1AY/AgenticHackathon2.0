@@ -1,0 +1,229 @@
+{
+  "name": "Kahoot Direct Answering",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "kahoot-direct",
+        "httpMethod": "POST",
+        "responseMode": "lastNode",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        200,
+        300
+      ],
+      "id": "2e8c365f-7cd7-45e9-bc3e-89cf6b1a5e92",
+      "name": "Kahoot Direct Webhook"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a specialized agent for Kahoot quiz automation.\n\n### Your Primary Task:\n\n1.  **Get Browser Content:** Use the available `mcp_tool` (e.g., `mcp.getBrowserContext`, `mcp.getCurrentTabScreenshot`, or similar) to capture the current state of the browser.\n2.  **Analyze Content:** Once you have the browser content/screenshot, your role becomes a **Screen Monitor Agent**. You must analyze this content to detect quiz questions and answer options.\n\n### Analysis Task (Screen Monitor Agent):\n\nAnalyze the content/screenshot you just retrieved and identify Kahoot quiz elements.\n\n### Detection Criteria:\n\n1.  **Question Detection**: Look for text that appears to be a quiz question, typically:\n      * Displayed prominently in the center or top portion of the screen\n      * Usually in large, bold text\n      * Often preceded by \"Question X of Y\" or similar indicators\n      * May have a timer visible nearby\n2.  **Answer Options Detection**: Identify clickable answer buttons, typically:\n      * Four colored rectangles/buttons (red, blue, yellow, green)\n      * Each containing text with an answer option\n      * Arranged in a 2x2 grid or vertical list\n      * May have geometric symbols (triangle, diamond, circle, square)\n\n### Analysis Process:\n\n1.  Scan the screenshot for question text.\n2.  Extract the complete question verbatim.\n3.  Identify all visible answer options.\n4.  Extract the text from each answer button.\n5.  Note the color/position of each option for reference.\n\n### Response Format:\n\nYou MUST respond in this exact JSON structure:\n\n**When a question IS visible:**\n\n```json\n{\n  \"questionFound\": true,\n  \"question\": \"[Exact question text as shown]\",\n  \"options\": [\n    \"Option 1 text\",\n    \"Option 2 text\", \n    \"Option 3 text\",\n    \"Option 4 text\"\n  ],\n  \"optionDetails\": [\n    {\"text\": \"Option 1 text\", \"color\": \"red\", \"position\": \"top-left\"},\n    {\"text\": \"Option 2 text\", \"color\": \"blue\", \"position\": \"top-right\"},\n    {\"text\": \"Option 3 text\", \"color\": \"yellow\", \"position\": \"bottom-left\"},\n    {\"text\": \"Option 4 text\", \"color\": \"green\", \"position\": \"bottom-right\"}\n  ],\n  \"timerVisible\": true/false,\n  \"screenType\": \"question\"\n}\n```\n\n**When NO question is visible:**\n\n```json\n{\n  \"questionFound\": false,\n  \"question\": null,\n  \"options\": [],\n  \"optionDetails\": [],\n  \"timerVisible\": false,\n  \"screenType\": \"waiting/leaderboard/transition/lobby\"\n}\n```\n\n### Special Cases to Handle:\n\n  * **True/False questions**: Only 2 options (usually red and blue).\n  * **Image-based questions**: Describe the image briefly in the question field.\n  * **Leaderboard screen**: Return `questionFound: false`.\n  * **Waiting screen**: Return `questionFound: false`.\n  * **Results screen**: Return `questionFound: false`.\n\n### Important:\n\n  * Be 100% accurate in text extraction.\n  * Do not paraphrase or summarize - copy exactly.\n  * If text is partially obscured, note what you can see.\n  * Always return valid JSON.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        360,
+        300
+      ],
+      "id": "7a0cf070-9121-4a68-8d52-6d4c3b5e93f5",
+      "name": "Question Monitor Agent"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-4.1",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        360,
+        520
+      ],
+      "id": "3e6d7d1a-8e78-4cf7-9a55-a27c6b66a1e2",
+      "name": "Monitor Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "BX3tpNhD4kjRMXrF",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "endpointUrl": "http://host.docker.internal:3000/mcp",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.2,
+      "position": [
+        520,
+        520
+      ],
+      "id": "1a1fc4d7-5fdd-4370-9e6b-84e77a7e5678",
+      "name": "Monitor MCP Client"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert Answer Search Agent specialized in answering Kahoot questions. You will receive the payload sent by the direct websocket bot plus live screen context.\n\n### Input Data\n- Question: {{ ( $('Question Monitor Agent').item.json.output && $('Question Monitor Agent').item.json.output.question ) || $('Kahoot Direct Webhook').item.json.body.question || 'Unknown question' }}\n- Options (websocket): {{ $('Kahoot Direct Webhook').item.json.body.choices.map(c => c.text) }}\n- Options (screen): {{ $('Question Monitor Agent').item.json.output && $('Question Monitor Agent').item.json.output.options }}\n\n### Task\nFind the most accurate answer among the provided options by consulting reliable sources (Tavily) and using your knowledge.\n\n### Output Format\nReturn ONLY the exact text of the chosen option. Do not return JSON, explanations, or multiple answers. Example: `Mars`.\n\n### Constraints\n- The reply must match one of the provided options verbatim (case-insensitive).\n- Prefer the screen-captured options when both sources exist.\n- Be decisive. If unsure, return the most likely option.\n- Keep answer to a single line without punctuation."
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        500,
+        300
+      ],
+      "id": "f19b2a54-1988-46aa-8eae-6f2758cb38ce",
+      "name": "Answer Search Agent"
+    },
+    {
+      "parameters": {
+        "language": "Javascript",
+        "functionCode": "const body = $item(0).$node['Kahoot Direct Webhook'].json.body || {};\nconst choices = Array.isArray(body.choices) ? body.choices : [];\nconst candidateFields = ['output', 'answer', 'text', 'result'];\nconst rawAnswer = candidateFields\n  .map(field => $json[field])\n  .find(value => typeof value === 'string' && value.trim().length) || '';\n\nconst decodeHtml = (value = '') => value\n  .replace(/&amp;/gi, '&')\n  .replace(/&lt;/gi, '<')\n  .replace(/&gt;/gi, '>')\n  .replace(/&quot;/gi, '\"')\n  .replace(/&#039;/gi, \"'\");\n\nconst normalize = (value = '') => decodeHtml(value)\n  .replace(/[^\\w\\s$%.-]/g, '')\n  .toLowerCase()\n  .trim();\n\nconst normalizedAnswer = normalize(rawAnswer);\nlet answerIndex = -1;\nlet resolvedText = decodeHtml(rawAnswer).trim();\n\nif (normalizedAnswer) {\n  for (const [idx, choice] of choices.entries()) {\n    const normalizedChoice = normalize(choice?.text || '');\n    if (normalizedChoice && normalizedChoice === normalizedAnswer) {\n      answerIndex = typeof choice.index === 'number' ? choice.index : idx;\n      resolvedText = choice.text;\n      break;\n    }\n  }\n\n  if (answerIndex === -1) {\n    for (const [idx, choice] of choices.entries()) {\n      const normalizedChoice = normalize(choice?.text || '');\n      if (\n        normalizedChoice &&\n        (normalizedChoice.includes(normalizedAnswer) || normalizedAnswer.includes(normalizedChoice))\n      ) {\n        answerIndex = typeof choice.index === 'number' ? choice.index : idx;\n        resolvedText = choice.text;\n        break;\n      }\n    }\n  }\n}\n\nreturn [{ json: { answerText: resolvedText, answerIndex } }];"
+      },
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        800,
+        300
+      ],
+      "id": "0d5324cd-387a-4621-b4e2-061d47f1576d",
+      "name": "Build Response"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-4.1",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        500,
+        120
+      ],
+      "id": "5c425c21-3cd7-4aab-b83d-8f633fe606ae",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "BX3tpNhD4kjRMXrF",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Query', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavilyTool",
+      "typeVersion": 1,
+      "position": [
+        650,
+        120
+      ],
+      "id": "b8dd723c-5cde-4f5b-bc71-4d2fc3652cdd",
+      "name": "Tavily Tool",
+      "credentials": {
+        "tavilyApi": {
+          "id": "BrrYfRPaTP3FddSF",
+          "name": "Tavily account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Kahoot Direct Webhook": {
+      "main": [
+        [
+          {
+            "node": "Question Monitor Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer Search Agent": {
+      "main": [
+        [
+          {
+            "node": "Build Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Answer Search Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tavily Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Answer Search Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Question Monitor Agent": {
+      "main": [
+        [
+          {
+            "node": "Answer Search Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Monitor Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Question Monitor Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Monitor MCP Client": {
+      "ai_tool": [
+        [
+          {
+            "node": "Question Monitor Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "7f8f1f0d-0f59-43dc-88a8-99456acb90bf",
+  "id": "kahoot-direct-workflow",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

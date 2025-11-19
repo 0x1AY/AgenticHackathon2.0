@@ -1,0 +1,133 @@
+{
+  "name": "Kahoot Websocket Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "kahoot-direct",
+        "httpMethod": "POST",
+        "responseMode": "lastNode",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [200, 300],
+      "id": "webhook-kahoot",
+      "name": "Kahoot Webhook"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert at answering Kahoot quiz questions. Answer the following question correctly.\n\n**Question:** {{ $json.question || 'Unknown question' }}\n\n**Options:**\n{{$json.choices.map((c, i) => `${i}. ${c.text}`).join('\\n')}}\n\n**Task:** Return ONLY the correct answer text exactly as it appears in the options above. No explanation, no JSON, just the answer text.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.6,
+      "position": [400, 300],
+      "id": "answer-agent",
+      "name": "Answer Search Agent"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-4o",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [400, 120],
+      "id": "openrouter-model",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "BX3tpNhD4kjRMXrF",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "query": "={{ $fromAI('Query', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavilyTool",
+      "typeVersion": 1,
+      "position": [540, 120],
+      "id": "tavily-tool",
+      "name": "Tavily Tool",
+      "credentials": {
+        "tavilyApi": {
+          "id": "BrrYfRPaTP3FddSF",
+          "name": "Tavily account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "language": "javaScript",
+        "jsCode": "const choices = $input.item.json.choices || [];\nconst candidateFields = ['output', 'answer', 'text', 'result'];\nconst rawAnswer = candidateFields\n  .map(field => $input.item.json[field])\n  .find(value => typeof value === 'string' && value.trim().length) || '';\n\nconst decodeHtml = (value = '') =>\n  value.replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>');\n\nconst normalize = (value = '') =>\n  decodeHtml(value)\n    .replace(/[^\\w\\s$%.-]/g, '')\n    .toLowerCase()\n    .trim();\n\nconst normalizedAnswer = normalize(rawAnswer);\nlet answerIndex = -1;\nlet resolvedText = decodeHtml(rawAnswer).trim();\n\nif (normalizedAnswer) {\n  for (const [idx, choice] of choices.entries()) {\n    const normalizedChoice = normalize(choice.text);\n    if (normalizedChoice && normalizedChoice === normalizedAnswer) {\n      answerIndex = idx;\n      resolvedText = choice.text;\n      break;\n    }\n  }\n\n  if (answerIndex === -1) {\n    for (const [idx, choice] of choices.entries()) {\n      const normalizedChoice = normalize(choice.text);\n      if (\n        normalizedChoice &&\n        (normalizedChoice.includes(normalizedAnswer) ||\n          normalizedAnswer.includes(normalizedChoice))\n      ) {\n        answerIndex = idx;\n        resolvedText = choice.text;\n        break;\n      }\n    }\n  }\n}\n\nreturn { answerText: resolvedText, answerIndex };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [600, 300],
+      "id": "build-response",
+      "name": "Build Response"
+    }
+  ],
+  "connections": {
+    "Kahoot Webhook": {
+      "main": [
+        [
+          {
+            "node": "Answer Search Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer Search Agent": {
+      "main": [
+        [
+          {
+            "node": "Build Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Answer Search Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tavily Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "Answer Search Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "websocket-only",
+  "id": "kahoot-websocket-workflow",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

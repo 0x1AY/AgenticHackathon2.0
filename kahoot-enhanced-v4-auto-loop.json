@@ -1,0 +1,534 @@
+{
+  "name": "Kahoot Enhanced V4 Auto Loop",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [200, 300],
+      "id": "manual",
+      "name": "When clicking 'Test workflow'"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "questionsAnswered",
+              "name": "questionsAnswered",
+              "value": "0",
+              "type": "number"
+            },
+            {
+              "id": "maxQuestions",
+              "name": "maxQuestions",
+              "value": "20",
+              "type": "number"
+            },
+            {
+              "id": "lastQuestion",
+              "name": "lastQuestion",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [400, 300],
+      "id": "init",
+      "name": "Initialize"
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "seconds"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [600, 300],
+      "id": "wait",
+      "name": "Wait for Question"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:4173/get-question",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [800, 300],
+      "id": "fetch_question",
+      "name": "Fetch Question",
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "question",
+              "name": "question",
+              "value": "={{ $json.question || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "options",
+              "name": "options",
+              "value": "={{ $json.options || [] }}",
+              "type": "array"
+            },
+            {
+              "id": "lastQuestion",
+              "name": "lastQuestion",
+              "value": "={{ $('Wait for Question').item.json.lastQuestion || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "questionsAnswered",
+              "name": "questionsAnswered",
+              "value": "={{ $('Wait for Question').item.json.questionsAnswered || 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "maxQuestions",
+              "name": "maxQuestions",
+              "value": "={{ $('Wait for Question').item.json.maxQuestions || 20 }}",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [1000, 300],
+      "id": "merge_state",
+      "name": "Merge State"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "has_question",
+              "leftValue": "={{ $json.question }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            },
+            {
+              "id": "is_new_question",
+              "leftValue": "={{ $json.question }}",
+              "rightValue": "={{ $json.lastQuestion }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1200, 300],
+      "id": "check_question",
+      "name": "Has Question?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "question",
+              "name": "question",
+              "value": "={{ $json.question }}",
+              "type": "string"
+            },
+            {
+              "id": "options",
+              "name": "options",
+              "value": "={{ $json.options }}",
+              "type": "array"
+            },
+            {
+              "id": "questionsAnswered",
+              "name": "questionsAnswered",
+              "value": "={{ $('Initialize').item.json.questionsAnswered }}",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [1200, 200],
+      "id": "extract",
+      "name": "Extract"
+    },
+    {
+      "parameters": {
+        "query": "={{ $json.question }}",
+        "options": {
+          "maxResults": 5,
+          "searchDepth": "advanced",
+          "includeAnswer": true
+        }
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavily",
+      "typeVersion": 1,
+      "position": [1400, 200],
+      "id": "tavily",
+      "name": "Tavily Advanced",
+      "credentials": {
+        "tavilyApi": {
+          "id": "BrrYfRPaTP3FddSF",
+          "name": "Tavily account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "question",
+              "name": "question",
+              "value": "={{ $('Extract').item.json.question }}",
+              "type": "string"
+            },
+            {
+              "id": "options",
+              "name": "options",
+              "value": "={{ $('Extract').item.json.options }}",
+              "type": "array"
+            },
+            {
+              "id": "searchContext",
+              "name": "searchContext",
+              "value": "={{ $json.results ? $json.results.slice(0, 3).map(r => r.content).join('\\n\\n') : '' }}",
+              "type": "string"
+            },
+            {
+              "id": "tavilyAnswer",
+              "name": "tavilyAnswer",
+              "value": "={{ $json.answer || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "questionsAnswered",
+              "name": "questionsAnswered",
+              "value": "={{ $('Extract').item.json.questionsAnswered }}",
+              "type": "number"
+            },
+            {
+              "id": "prompt",
+              "name": "prompt",
+              "value": "=**QUESTION:** {{ $('Extract').item.json.question }}\n\n**OPTIONS:**\n{{ $('Extract').item.json.options.map((opt, i) => `${i + 1}. ${opt.text}`).join('\\n') }}\n\n**SEARCH CONTEXT:**\n{{ ($json.results ? $json.results.slice(0, 3).map(r => r.content).join('\\n\\n') : 'No results').substring(0, 2500) }}\n\n{{ $json.answer ? '**TAVILY ANSWER:** ' + $json.answer + '\\n\\n' : '' }}**RULES:**\n- You MUST select one of the 4 options above\n- If search results clearly indicate an answer, choose it\n- If unclear, use reasoning and world knowledge to pick the most logical option\n- NEVER say \"I don't know\" or refuse to answer\n- Return ONLY the exact text of your chosen option (no explanation)\n\n**YOUR ANSWER:**",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [1600, 200],
+      "id": "prepare",
+      "name": "Prepare"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "options": {
+          "temperature": 0.1,
+          "maxTokens": 100,
+          "systemMessage": "You are a highly accurate quiz assistant. Return only the exact answer text from the provided options."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [1800, 200],
+      "id": "answer",
+      "name": "Answer with Claude"
+    },
+    {
+      "parameters": {
+        "model": "anthropic/claude-3.5-sonnet",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [1800, 20],
+      "id": "claude",
+      "name": "Claude 3.5 Sonnet",
+      "credentials": {
+        "openRouterApi": {
+          "id": "BX3tpNhD4kjRMXrF",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "language": "javaScript",
+        "jsCode": "const options = $('Extract').first().json.options || [];\nconst candidateFields = ['output', 'answer', 'text', 'result'];\nconst rawAnswer = candidateFields\n  .map(field => $input.item.json[field])\n  .find(value => typeof value === 'string' && value.trim().length) || '';\n\nconst normalize = (value = '') =>\n  value.replace(/[^\\w\\s]/g, '').toLowerCase().trim();\n\nconst normalizedAnswer = normalize(rawAnswer);\nlet answerIndex = -1;\nlet resolvedText = rawAnswer.trim();\n\nif (normalizedAnswer) {\n  for (const [idx, option] of options.entries()) {\n    const normalizedChoice = normalize(option.text);\n    if (normalizedChoice && normalizedChoice === normalizedAnswer) {\n      answerIndex = idx;\n      resolvedText = option.text;\n      break;\n    }\n  }\n  if (answerIndex === -1) {\n    for (const [idx, option] of options.entries()) {\n      const normalizedChoice = normalize(option.text);\n      if (normalizedChoice && (normalizedChoice.includes(normalizedAnswer) || normalizedAnswer.includes(normalizedChoice))) {\n        answerIndex = idx;\n        resolvedText = option.text;\n        break;\n      }\n    }\n  }\n}\n\nif (answerIndex === -1 && options.length > 0) {\n  answerIndex = 0;\n  resolvedText = options[0].text;\n}\n\nconst questionsAnswered = ($('Prepare').item.json.questionsAnswered || 0) + 1;\n\nreturn { answerText: resolvedText, answerIndex, questionsAnswered };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2000, 200],
+      "id": "match",
+      "name": "Match"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:4173/submit-answer",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "answerText",
+              "value": "={{ $json.answerText }}"
+            },
+            {
+              "name": "answerIndex",
+              "value": "={{ $json.answerIndex }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2200, 200],
+      "id": "submit",
+      "name": "Submit Answer"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "questionsAnswered",
+              "name": "questionsAnswered",
+              "value": "={{ $('Match').item.json.questionsAnswered }}",
+              "type": "number"
+            },
+            {
+              "id": "maxQuestions",
+              "name": "maxQuestions",
+              "value": "={{ $('Initialize').item.json.maxQuestions }}",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [2400, 200],
+      "id": "update_counter",
+      "name": "Update Counter"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": ""
+          },
+          "conditions": [
+            {
+              "id": "more_questions",
+              "leftValue": "={{ $json.questionsAnswered < $json.maxQuestions }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [2600, 200],
+      "id": "check_continue",
+      "name": "Continue?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "questionsAnswered",
+              "name": "questionsAnswered",
+              "value": "={{ $json.questionsAnswered }}",
+              "type": "number"
+            },
+            {
+              "id": "maxQuestions",
+              "name": "maxQuestions",
+              "value": "={{ $json.maxQuestions }}",
+              "type": "number"
+            },
+            {
+              "id": "lastQuestion",
+              "name": "lastQuestion",
+              "value": "={{ $('Extract').item.json.question }}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [2800, 100],
+      "id": "loop_back",
+      "name": "Loop Back"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "questionsAnswered",
+              "name": "questionsAnswered",
+              "value": "={{ $json.questionsAnswered }}",
+              "type": "number"
+            },
+            {
+              "id": "lastQuestion",
+              "name": "lastQuestion",
+              "value": "={{ $json.lastQuestion }}",
+              "type": "string"
+            },
+            {
+              "id": "maxQuestions",
+              "name": "maxQuestions",
+              "value": "={{ $json.maxQuestions }}",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [1400, 400],
+      "id": "no_question_yet",
+      "name": "No Question Yet"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "message",
+              "name": "message",
+              "value": "=Quiz complete! Answered {{ $json.questionsAnswered }} questions.",
+              "type": "string"
+            },
+            {
+              "id": "questionsAnswered",
+              "name": "questionsAnswered",
+              "value": "={{ $json.questionsAnswered }}",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [2800, 300],
+      "id": "done",
+      "name": "Quiz Complete"
+    }
+  ],
+  "connections": {
+    "When clicking 'Test workflow'": {
+      "main": [[{ "node": "Initialize", "type": "main", "index": 0 }]]
+    },
+    "Initialize": {
+      "main": [[{ "node": "Wait for Question", "type": "main", "index": 0 }]]
+    },
+    "Wait for Question": {
+      "main": [[{ "node": "Fetch Question", "type": "main", "index": 0 }]]
+    },
+    "Fetch Question": {
+      "main": [[{ "node": "Merge State", "type": "main", "index": 0 }]]
+    },
+    "Merge State": {
+      "main": [[{ "node": "Has Question?", "type": "main", "index": 0 }]]
+    },
+    "Has Question?": {
+      "main": [
+        [{ "node": "Extract", "type": "main", "index": 0 }],
+        [{ "node": "No Question Yet", "type": "main", "index": 0 }]
+      ]
+    },
+    "Extract": {
+      "main": [[{ "node": "Tavily Advanced", "type": "main", "index": 0 }]]
+    },
+    "Tavily Advanced": {
+      "main": [[{ "node": "Prepare", "type": "main", "index": 0 }]]
+    },
+    "Prepare": {
+      "main": [[{ "node": "Answer with Claude", "type": "main", "index": 0 }]]
+    },
+    "Answer with Claude": {
+      "main": [[{ "node": "Match", "type": "main", "index": 0 }]]
+    },
+    "Match": {
+      "main": [[{ "node": "Submit Answer", "type": "main", "index": 0 }]]
+    },
+    "Submit Answer": {
+      "main": [[{ "node": "Update Counter", "type": "main", "index": 0 }]]
+    },
+    "Update Counter": {
+      "main": [[{ "node": "Continue?", "type": "main", "index": 0 }]]
+    },
+    "Continue?": {
+      "main": [
+        [{ "node": "Loop Back", "type": "main", "index": 0 }],
+        [{ "node": "Quiz Complete", "type": "main", "index": 0 }]
+      ]
+    },
+    "Loop Back": {
+      "main": [[{ "node": "Wait for Question", "type": "main", "index": 0 }]]
+    },
+    "No Question Yet": {
+      "main": [[{ "node": "Wait for Question", "type": "main", "index": 0 }]]
+    },
+    "Claude 3.5 Sonnet": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Answer with Claude",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveExecutionProgress": true,
+    "saveManualExecutions": true
+  },
+  "id": "kahoot-enhanced-v4-auto-loop"
+}

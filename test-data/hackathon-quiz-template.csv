@@ -1,0 +1,21 @@
+Question,Answer 1,Answer 2,Answer 3,Answer 4,Time (sec),Correct Answer(s)
+What does API stand for?,Application Programming Interface,Advanced Programming Integration,Automated Process Interface,Application Process Interaction,20,1
+Which HTTP status code indicates a successful request?,404,500,200,301,20,3
+What is the time complexity of binary search?,O(n),O(log n),O(n²),O(1),30,2
+Which database is NOT a relational database?,MySQL,PostgreSQL,MongoDB,SQLite,20,3
+What does REST stand for?,Representational State Transfer,Remote Execution State Technology,Rapid Execution Service Tool,Resource Execution State Transfer,20,1
+Which programming language is known for Write Once Run Anywhere?,Python,JavaScript,Java,C++,20,3
+What port does HTTPS typically use?,80,8080,443,3000,20,3
+Which Git command creates a new branch?,git commit,git branch,git merge,git push,20,2
+What does CSS stand for?,Computer Style Sheets,Cascading Style Sheets,Creative Style System,Coded Style Syntax,20,2
+Which is NOT a JavaScript framework?,React,Vue,Angular,Django,20,4
+You need to store user sessions. Which is the fastest option?,MySQL database,Redis cache,JSON file,MongoDB,30,2
+Your API is slow. What should you check first?,Database query optimization,Frontend bundle size,CSS animations,Logo image size,30,1
+Which tool helps with API testing?,Figma,Postman,Photoshop,Excel,20,2
+You need real-time updates. Which technology should you use?,REST API,WebSockets,FTP,Email,30,2
+Which offers free tier hosting?,Vercel,Netlify,Railway,All of these,20,4
+Is Python a compiled language?,True,False,,,20,2
+Does JavaScript run only in browsers?,True,False,,,20,2
+Is Git the same as GitHub?,True,False,,,20,2
+Can you use CSS without HTML?,True,False,,,20,2
+Is REST always faster than GraphQL?,True,False,,,20,2

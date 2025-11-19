@@ -1,0 +1,31 @@
+Question,Answer 1,Answer 2,Answer 3,Answer 4,Time (sec),Correct Answer(s)
+Per Nov 14 news: What FDA designation did Benitec's BB-301 receive?,Orphan Drug Designation,Breakthrough Therapy,**Fast Track Designation**,Priority Review,30,3
+Why did Benitec accelerate BB-301 development per Nov 14 announcement?,Competing trial delays,**Positive interim safety data**,Regulatory fast-track approval,New manufacturing capacity,30,2
+Per Q1 2026 report: What is Benitec's main stated capital use priority?,Manufacturing facility acquisition,Debt refinancing,Clinical trial site expansion,**BB-301 registrational program**,45,4
+Per Nov 3 8-K: What firm invested $65M in Katapult Holdings?,Wells Fargo Capital Finance,Victory Park Capital,**Hawthorne Horizon Credit Fund**,Bank of America Securities,30,3
+Why did Katapult restructure with HHCF per Nov 3 filing?,Lower interest rate environment,Acquisition financing needs,**Covenant flexibility requirements**,Seasonal working capital demands,30,3
+Per Q3 call: What is Katapult's primary stated Q4 2025 risk?,Regulatory compliance costs,Technology platform migration,**Consumer credit deterioration**,Market share erosion,45,1
+Per Nov 14 filing: What Lennar executive announced retirement?,Chief Financial Officer,Chief Operating Officer,**Co-CEO Jon Jaffe**,Chief Legal Officer,30,3
+Why did Lennar cite this retirement as planned per Nov 14 8-K?,Strategic acquisition preparation,Board governance requirements,**42-year career completion**,International expansion needs,30,3
+Per recent earnings: What is Lennar's main capital allocation priority?,Technology platform investment,Share buyback program expansion,Debt reduction below 20% ratio,**Land acquisition in growth markets**,45,4
+Per Nov 7 8-K: What Insight Enterprises CEO position change occurred?,New CFO hired,**Joyce Mullen retirement announced**,CRO appointed,President promoted,30,2
+Why did Insight announce this transition per Nov 7 filing?,Acquisition preparation,Board pressure for change,**Succession planning to EVP role**,International expansion focus,30,3
+Per Q3 results: What was Insight's main financial challenge?,Hardware refresh cycles,Cloud infrastructure margins,**Revenue missed $2.15B target**,Managed services recurring revenue,45,3
+Per Nov 15 NVD bulletin: Which Trend Micro product has critical RCE?,Trend Micro Deep Security,Trend Micro Mobile Security,**Trend Micro Apex One Console**,Trend Micro ServerProtect,30,3
+Why is CVE-2025-54948 rated critical severity per Trend Micro advisory?,Privilege escalation to SYSTEM,Denial of service amplification,Cryptographic certificate bypass,**Command injection RCE**,30,4
+Per CVSS breakdown: What is the primary attack vector for CVE-2025-54948?,Network-adjacent with user interaction,Physical access required,Local with elevated privileges,**Network-accessible with console access**,45,4
+Per Nov 15 report: What specific engine recall grounded Spirit Airlines fleet?,GE90 turbine blades,CFM56 fan blades,**Pratt & Whitney engines**,Rolls-Royce Trent issues,30,3
+Why did Spirit cite fleet grounding as critical per 2025 filings?,Pilot staffing shortages,Airport slot restrictions,Fuel hedging losses,**Engine inspection requirements**,30,4
+Per Aug 2025 bankruptcy: What is Spirit's main restructuring challenge?,Route network optimization,Labor cost reduction,Fleet modernization,**Debt-to-equity conversion inadequate**,45,4
+Per Colombia Nov 14 announcement: How many Gripen jets did Saab contract?,24 aircraft,12 aircraft,**17 aircraft**,20 aircraft,30,3
+Why did Colombia select Gripen per Nov 14-15 sources?,Lower fuel consumption rates,Faster delivery timelines,Older generation capability,**Gen. Electric engine approved**,30,4
+Per Nov 14 contract: What is Colombia's stated purchase justification?,Regional partnership alignment,NATO interoperability goals,Counter-insurgency modernization,**Deterrence in messy geopolitics**,45,4
+Per Nov 13 news: How many Lynx IFVs is Romania acquiring from Rheinmetall?,246 vehicles,350 vehicles,**298 vehicles**,189 vehicles,30,3
+How will Romania's Lynx production occur per Nov 13 announcement?,Complete German imports,Turkish joint venture,Polish assembly lines,**Local Romanian manufacturing**,30,4
+Per Nov reports: What is Rheinmetall's main industrial addition to Romania?,Tank assembly facility,Armor plating factory,Electronic warfare center,**€535M propellant plant**,45,4
+Per Nov 15 test: How many MAM-L munitions did Turkey's TB3 fire?,Five munitions,Two munitions,**Three munitions**,Four munitions,30,3
+How was the Nov 15 TB3 firing test recorded per Baykar?,Satellite imagery capture,Ground radar systems,Ship-mounted cameras,**Bayraktar TB2 overwatch**,30,4
+Per Nov 15 test: What is Turkey's primary naval aviation milestone?,Longest flight duration record,Highest altitude achievement,Multi-target engagement capability,**Carrier precision strike ops**,45,4
+Per Nov reports: What U.S. base was reactivated for Caribbean operations?,Guantanamo Bay Station,Howard Air Force Base,**Roosevelt Roads Puerto Rico**,Soto Cano Air Base,30,3
+Why did the U.S. reactivate Roosevelt Roads per Sept-Nov 2025 reporting?,Hurricane disaster response,Drug interdiction training,NATO exercise hosting,**Caribbean Venezuela posture**,30,4
+Per Nov 2025 deployment: What is the U.S.'s primary force composition in Caribbean?,Submarine warfare focus,Special operations emphasis,Air superiority concentration,**14% of global naval fleet**,45,4

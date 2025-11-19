@@ -1,0 +1,41 @@
+# Environment variables
+.env
+
+# Chrome profile data
+puppeteer-capture-service/.chrome-profile/
+.chrome-profile/
+
+# Node modules
+node_modules/
+*/node_modules/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Testing and temporary files
+output.txt
+results.txt
+*.tmp
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Build artifacts
+dist/
+build/
+
+# PDFs and large files
+*.pdf
+*.xls
+*.xlsx
+
+# Backup files
+*~
+*.bak
+*.swp

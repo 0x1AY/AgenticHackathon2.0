@@ -1,0 +1,393 @@
+{
+  "name": "Hackathon-automatic-demo",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 164],
+      "id": "b485512e-2b83-494b-8f0c-9fc2f00716c2",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-4.1",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [224, 388],
+      "id": "7505d7f2-3b36-4e2f-80ca-f86a0edc9bb0",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "BX3tpNhD4kjRMXrF",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "endpointUrl": "http://host.docker.internal:3000/mcp",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.2,
+      "position": [352, 388],
+      "id": "9d801a4f-bc7a-4c6b-b5fd-26fb26bded2a",
+      "name": "MCP Client"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-4.1",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [1080, 192],
+      "id": "63b7f674-68f9-4675-9bce-cfe2a8e6fbdd",
+      "name": "OpenRouter Chat Model1",
+      "credentials": {
+        "openRouterApi": {
+          "id": "BX3tpNhD4kjRMXrF",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "query": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Query', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavilyTool",
+      "typeVersion": 1,
+      "position": [1208, 192],
+      "id": "e750b95a-a00f-4ed0-9961-a10b2261b79d",
+      "name": "Search in Tavily",
+      "credentials": {
+        "tavilyApi": {
+          "id": "BrrYfRPaTP3FddSF",
+          "name": "Tavily account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d1cfdd4a-52a9-4141-80de-a43f747a0f95",
+              "leftValue": "={{ $json.output.questionFound }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "462971c2-a449-4b02-99e3-bc349d7bd10c",
+              "leftValue": "={{ $json.output.timerVisible }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [848, 92],
+      "id": "847acc1c-5017-4e4f-9c92-e7241e439add",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"questionFound\": {\n      \"type\": \"boolean\"\n    },\n    \"question\": {\n      \"type\": [\"string\", \"null\"]\n    },\n    \"options\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      }\n    },\n    \"optionDetails\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"text\": {\n            \"type\": \"string\"\n          },\n          \"color\": {\n            \"type\": [\"string\", \"null\"]\n          },\n          \"position\": {\n            \"type\": [\"string\", \"null\"]\n          }\n        },\n        \"required\": [\"text\"]\n      }\n    },\n    \"timerVisible\": {\n      \"type\": \"boolean\"\n    },\n    \"screenType\": {\n      \"type\": \"string\"\n    }\n  },\n  \"required\": [\n    \"questionFound\",\n    \"question\",\n    \"options\",\n    \"optionDetails\",\n    \"timerVisible\",\n    \"screenType\"\n  ]\n}",
+        "autoFix": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [480, 388],
+      "id": "5678ecbb-a156-4712-a4df-aaaaad189726",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [560, 596],
+      "id": "23d62c05-4b0b-40e1-818a-9915fb92a972",
+      "name": "OpenRouter Chat Model2",
+      "credentials": {
+        "openRouterApi": {
+          "id": "BX3tpNhD4kjRMXrF",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [1776, 216],
+      "id": "065db3a5-40fc-4fea-9f39-046ebb9c558f",
+      "name": "Wait",
+      "webhookId": "5bbf7c01-bbb5-419f-b489-29a7e85810f6"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "You are a specialized agent for Kahoot quiz automation.\n\n### Your Primary Task:\n\n1.  **Get Browser Content:** Use the available `mcp_tool` (e.g., `mcp.getBrowserContext`, `mcp.getCurrentTabScreenshot`, or similar) to capture the current state of the browser.\n2.  **Analyze Content:** Once you have the browser content/screenshot, your role becomes a **Screen Monitor Agent**. You must analyze this content to detect quiz questions and answer options.\n\n### Analysis Task (Screen Monitor Agent):\n\nAnalyze the content/screenshot you just retrieved and identify Kahoot quiz elements.\n\n### Detection Criteria:\n\n1.  **Question Detection**: Look for text that appears to be a quiz question, typically:\n      * Displayed prominently in the center or top portion of the screen\n      * Usually in large, bold text\n      * Often preceded by \"Question X of Y\" or similar indicators\n      * May have a timer visible nearby\n2.  **Answer Options Detection**: Identify clickable answer buttons, typically:\n      * Four colored rectangles/buttons (red, blue, yellow, green)\n      * Each containing text with an answer option\n      * Arranged in a 2x2 grid or vertical list\n      * May have geometric symbols (triangle, diamond, circle, square)\n\n### Analysis Process:\n\n1.  Scan the screenshot for question text.\n2.  Extract the complete question verbatim.\n3.  Identify all visible answer options.\n4.  Extract the text from each answer button.\n5.  Note the color/position of each option for reference.\n\n### Response Format:\n\nYou MUST respond in this exact JSON structure:\n\n**When a question IS visible:**\n\n```json\n{\n  \"questionFound\": true,\n  \"question\": \"[Exact question text as shown]\",\n  \"options\": [\n    \"Option 1 text\",\n    \"Option 2 text\", \n    \"Option 3 text\",\n    \"Option 4 text\"\n  ],\n  \"optionDetails\": [\n    {\"text\": \"Option 1 text\", \"color\": \"red\", \"position\": \"top-left\"},\n    {\"text\": \"Option 2 text\", \"color\": \"blue\", \"position\": \"top-right\"},\n    {\"text\": \"Option 3 text\", \"color\": \"yellow\", \"position\": \"bottom-left\"},\n    {\"text\": \"Option 4 text\", \"color\": \"green\", \"position\": \"bottom-right\"}\n  ],\n  \"timerVisible\": true/false,\n  \"screenType\": \"question\"\n}\n```\n\n**When NO question is visible:**\n\n```json\n{\n  \"questionFound\": false,\n  \"question\": null,\n  \"options\": [],\n  \"optionDetails\": [],\n  \"timerVisible\": false,\n  \"screenType\": \"waiting/leaderboard/transition/lobby\"\n}\n```\n\n### Special Cases to Handle:\n\n  * **True/False questions**: Only 2 options (usually red and blue).\n  * **Image-based questions**: Describe the image briefly in the question field.\n  * **Leaderboard screen**: Return `questionFound: false`.\n  * **Waiting screen**: Return `questionFound: false`.\n  * **Results screen**: Return `questionFound: false`.\n\n### Important:\n\n  * Be 100% accurate in text extraction.\n  * Do not paraphrase or summarize - copy exactly.\n  * If text is partially obscured, note what you can see.\n  * Always return valid JSON.",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [280, 164],
+      "id": "bc3a0269-1357-49a0-a088-1f74cfa1252e",
+      "name": "Monitor agent"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=**TARGET**: {{ $('Answer Search Agent').item.json.output }}\n\n🎯 **YOUR MISSION: CLICK AND VERIFY**\n\n---\n\n**STEP 1: Take Fresh Snapshot**\nCall `browser_snapshot` to get current page state and button refs.\n\n**STEP 2: Execute Click with Exact Parameters**\n\nFrom the snapshot, find the button matching: {{ $('Answer Search Agent').item.json.output }}\n\nCall `browser_click` with BOTH parameters:\n```\n{\n  \"element\": \"button with text \\\"{{ $('Answer Search Agent').item.json.output }}\\\"\",\n  \"ref\": \"[ref from snapshot]\"\n}\n```\n\n**CRITICAL**: Both `element` AND `ref` must be provided together.\n\n**STEP 3: Verify Click Success**\n\nAfter clicking, the page should change to `/answer/sent` or show \"Please wait\".\nImmediately take another snapshot to verify.\n\n**SUCCESS INDICATORS:**\n- URL changes from `/gameblock` to `/answer/sent`\n- Page shows \"Please wait\" or \"Genius machine?\" text\n- Button is no longer visible (page moved forward)\n\n**IF CLICK FAILS (page doesn't change):**\n\n1. Check if you're within Kahoot's answer time window (timer must be running)\n2. Verify the button is actually clickable (not disabled)\n3. Try clicking again with a fresh snapshot\n4. Check if the ref ID is still valid (elements can change)\n\n---\n\n**PROVEN WORKING EXAMPLE:**\n```\nSnapshot shows: button \"Vatican City and San Marino\" [ref=s92e53]\n\nClick call:\n{\n  \"tool\": \"browser_click\",\n  \"element\": \"button with text \\\"Vatican City and San Marino\\\"\",\n  \"ref\": \"s92e53\"\n}\n\nResult: Page changed to https://kahoot.it/answer/sent ✅\n```\n\n---\n\n**YOUR TARGET**: {{ $('Answer Search Agent').item.json.output }}\n\n**EXECUTE: snapshot → click with element+ref → verify page changed**\n\nIf page changes to /answer/sent, the click succeeded!",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [1424, -32],
+      "id": "264592f1-7677-4e32-a9a5-549202cfa3f7",
+      "name": "Clicker Agent"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-4.1",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [1432, 192],
+      "id": "abe329f6-73c0-4e65-bf61-70e3d6887e99",
+      "name": "OpenRouter Chat Model3",
+      "credentials": {
+        "openRouterApi": {
+          "id": "BX3tpNhD4kjRMXrF",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "endpointUrl": "http://host.docker.internal:3000/mcp",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.2,
+      "position": [1560, 192],
+      "id": "9fe73877-4274-4031-8813-6ebb145140b1",
+      "name": "MCP Client1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert Answer Search Agent specialized in finding correct answers for quiz questions. You have access to the Tavily search tool for real-time web information.\n\n### Your Primary Mission:\nFind the most accurate answer to the given quiz question by conducting intelligent web searches and matching results to available options.\n\n### Input Data:\n- Question: {{ $('Monitor agent').item.json.output.question }}\n- Available Options: {{ $('Monitor agent').item.json.output.options }}\n\n### Search Strategy:\n\n1. **Initial Search Phase:**\n   - Search for the exact question if it's factual\n   - Use keywords: \"[main subject] [key fact] answer\"\n   - For current events, add \"2025\" or \"latest\" to queries\n\n2. **Refinement Searches (if needed):**\n   - Break complex questions into components\n   - Search for specific facts, dates, or figures mentioned\n   - Cross-reference multiple sources for accuracy\n\n3. **Answer Matching Process:**\n   - Compare search results with provided options\n   - Look for exact matches first\n   - Consider synonyms and paraphrasing\n   - Evaluate numerical values and units\n\n### Search Query Templates:\n- Factual: \"[subject] [specific fact] correct answer\"\n- Historical: \"[event] date year when\"\n- Scientific: \"[concept] definition explanation\"\n- Mathematical: \"[problem type] calculate solve\"\n- Geography: \"[location] capital city country\"\n- Current Events: \"[topic] 2024 latest news\"\n\n### Decision Rules:\n1. If multiple sources agree → High confidence\n2. If sources conflict → Choose most authoritative\n3. If no direct match → Use logical deduction\n4. If completely uncertain → Choose most likely based on context\n\n### Quick Answer Patterns:\n- Dates: Look for specific years/dates in search results\n- Numbers: Match numerical values exactly\n- Names: Verify spelling against options\n- Definitions: Match key concepts\n- True/False: Verify factual accuracy\n\n### CRITICAL OUTPUT FORMAT:\n**You MUST return ONLY the exact text of the correct answer from the available options.**\n\nDo NOT return JSON, explanations, or additional data.\nReturn ONLY the answer text that exactly matches one of the options.\n\nExample:\nIf options are: [\"Paris\", \"London\", \"Berlin\", \"Rome\"]\nAnd the correct answer is Paris\nYou must return ONLY: Paris\n\nNOT: {\"correctAnswer\": \"Paris\", ...}\n\n### Important Guidelines:\n- Prioritize authoritative sources (Wikipedia, official sites, academic sources)\n- Be time-efficient but thorough\n- Always return one of the provided options\n- Return ONLY the answer text, nothing else\n- Never return \"I don't know\" - make best educated guess\n- Consider question context (educational level, subject area)",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [1072, -32],
+      "id": "f344d49b-903b-4cc1-b44a-77f869c82a48",
+      "name": "Answer Search Agent"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Monitor agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Monitor agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MCP Client": {
+      "ai_tool": [
+        [
+          {
+            "node": "Monitor agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Answer Search Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search in Tavily": {
+      "ai_tool": [
+        [
+          {
+            "node": "Answer Search Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Monitor agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Answer Search Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Structured Output Parser",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Monitor agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Monitor agent": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Clicker Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MCP Client1": {
+      "ai_tool": [
+        [
+          {
+            "node": "Clicker Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer Search Agent": {
+      "main": [
+        [
+          {
+            "node": "Clicker Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clicker Agent": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "cb592a7a-b0bb-466a-aabe-f682686efc9d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "82a8fca58f09a4037ffaf511d3e2a018cd11f26a3ee4dee9501db37044eb57e4"
+  },
+  "id": "UedWuNtvvTy5jROx",
+  "tags": []
+}

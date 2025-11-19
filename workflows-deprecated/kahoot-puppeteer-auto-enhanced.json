@@ -1,0 +1,137 @@
+{
+  "name": "Kahoot Puppeteer Auto-Answer Enhanced",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "kahoot-puppeteer",
+        "httpMethod": "POST",
+        "responseMode": "lastNode",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [200, 300],
+      "id": "webhook-node",
+      "name": "Kahoot Webhook"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert research assistant answering a Kahoot quiz question. Use web search to find accurate, recent information.\n\n**Question:** {{ $json.body.question }}\n\n**Options:**\n{{ $json.body.options.map((opt, i) => `${i + 1}. ${opt.text}`).join('\\n') }}\n\n**Your Task:**\n1. If the question references specific dates, companies, filings, or technical details (CVE, SEC, clinical trials), use Tavily search to find the exact information\n2. Search for key terms from the question (company names, dates, document types)\n3. Compare search results against the provided options\n4. Return ONLY the exact answer text that matches the search results\n5. If unsure after search, use your knowledge to make the best choice\n\n**Critical:** Your response must be ONLY the answer text from the options above, nothing else. No explanations, no reasoning, just the answer.",
+        "options": {
+          "systemMessage": "You are a research-powered quiz assistant with web search capabilities. Always search for specific, verifiable information before answering. Return only the exact answer text from provided options."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.6,
+      "position": [400, 300],
+      "id": "answer-agent",
+      "name": "Answer Agent with Search"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-4o",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [400, 80],
+      "id": "openrouter-model",
+      "name": "OpenRouter GPT-4o",
+      "credentials": {
+        "openRouterApi": {
+          "id": "BX3tpNhD4kjRMXrF",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "query": "={{ $fromAI('query', '', 'string') }}",
+        "options": {
+          "maxResults": 5
+        }
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavilyTool",
+      "typeVersion": 1,
+      "position": [540, 80],
+      "id": "tavily-search",
+      "name": "Tavily Search",
+      "credentials": {
+        "tavilyApi": {
+          "id": "BrrYfRPaTP3FddSF",
+          "name": "Tavily account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "language": "javaScript",
+        "jsCode": "// Get webhook data\nconst webhookData = $('Kahoot Webhook').first().json.body;\nconst options = webhookData.options || [];\n\n// Get AI response\nconst candidateFields = ['output', 'answer', 'text', 'result'];\nconst rawAnswer = candidateFields\n  .map(field => $input.item.json[field])\n  .find(value => typeof value === 'string' && value.trim().length) || '';\n\nconst normalize = (value = '') =>\n  value.replace(/[^\\w\\s]/g, '').toLowerCase().trim();\n\nconst normalizedAnswer = normalize(rawAnswer);\nlet answerIndex = -1;\nlet resolvedText = rawAnswer.trim();\n\nif (normalizedAnswer) {\n  // Exact match first\n  for (const [idx, option] of options.entries()) {\n    const normalizedChoice = normalize(option.text);\n    if (normalizedChoice && normalizedChoice === normalizedAnswer) {\n      answerIndex = idx;\n      resolvedText = option.text;\n      break;\n    }\n  }\n\n  // Fuzzy match if no exact match\n  if (answerIndex === -1) {\n    for (const [idx, option] of options.entries()) {\n      const normalizedChoice = normalize(option.text);\n      if (\n        normalizedChoice &&\n        (normalizedChoice.includes(normalizedAnswer) ||\n          normalizedAnswer.includes(normalizedChoice))\n      ) {\n        answerIndex = idx;\n        resolvedText = option.text;\n        break;\n      }\n    }\n  }\n}\n\nreturn { answerText: resolvedText, answerIndex };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [600, 300],
+      "id": "build-response",
+      "name": "Build Response"
+    }
+  ],
+  "connections": {
+    "Kahoot Webhook": {
+      "main": [
+        [
+          {
+            "node": "Answer Agent with Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer Agent with Search": {
+      "main": [
+        [
+          {
+            "node": "Build Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter GPT-4o": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Answer Agent with Search",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tavily Search": {
+      "ai_tool": [
+        [
+          {
+            "node": "Answer Agent with Search",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "puppeteer-auto-enhanced",
+  "id": "kahoot-puppeteer-auto-enhanced",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}
